@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131b">
+<title>CubeLab — CFOP Tracker</title>
+<style>
+:root{--bg:#10131b;--panel:#191f2b;--panel2:#222a39;--line:#30394a;--text:#f2f5fa;--muted:#a3aec0;--accent:#9be15d;--accent2:#63c7ff;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#26344a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px max(18px,calc((100vw - 1100px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:850;font-size:21px;letter-spacing:-.6px}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:auto;padding:22px 18px 60px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#14200d;border:0;font-weight:800}button:disabled{opacity:.45;cursor:not-allowed}.tab.active{background:var(--accent);color:#14200d;border-color:var(--accent);font-weight:800}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;margin-bottom:16px}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.timer{text-align:center;padding:24px 8px}.time{font-size:clamp(54px,11vw,88px);font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-4px}.scramble{font-size:18px;line-height:1.8;letter-spacing:.5px;color:#dce7f7;min-height:60px}.muted{color:var(--muted)}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.space{justify-content:space-between}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.step{background:var(--panel2);padding:12px;border-radius:12px;text-align:center}.step b{display:block;font-size:19px}.step small{color:var(--muted)}
+h2{font-size:18px;margin:0 0 13px}h3{font-size:15px;margin:0 0 8px}.hidden{display:none!important}
+video{width:100%;max-height:360px;background:#07090d;border-radius:12px;object-fit:contain}.cameraWrap{position:relative}.overlay{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none;padding:8% 20%}.overlay i{border:1px solid #ffffff99;border-radius:5px;margin:3px;background:#ffffff08}
+.facegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:min(100%,240px);margin:12px auto}
+.cube-net{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,1fr);gap:5px;width:min(100%,340px);margin:12px auto 4px}.net-face{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;aspect-ratio:1;background:#080b11;padding:3px;border-radius:5px}.net-face.u{grid-area:1/2}.net-face.l{grid-area:2/1}.net-face.f{grid-area:2/2}.net-face.r{grid-area:2/3}.net-face.b{grid-area:2/4}.net-face.d{grid-area:3/2}.net-sticker{border-radius:3px;min-width:0;min-height:0;border:1px solid #0006}.net-label{font-size:10px;text-align:center;color:var(--muted);grid-column:1/-1;margin-bottom:-2px}.preview-note{font-size:12px;color:var(--muted);text-align:center;line-height:1.4}.sticker{aspect-ratio:1;border-radius:8px;border:2px solid #10131b;cursor:pointer}
+.faceRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.faceRow select{min-width:100px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px}
+.stat{font-size:25px;font-weight:800}.solve{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.notice{background:#242d3b;border-radius:10px;padding:11px;color:#c3d0e3;font-size:13px;line-height:1.5}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}header{padding:16px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">Cube<span>Lab</span></div><div class="sub">Camera · CFOP splits · Solve history</div></div><div class="sub">3×3 speedcubing</div></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="timer">Timer</button><button class="tab" data-tab="camera">Camera scan</button><button class="tab" data-tab="history">History & stats</button>
+</div>
+<section id="timer">
+<div class="grid">
+<div class="panel timer">
+<div class="muted">CURRENT SCRAMBLE</div>
+<div class="scramble" id="scramble"></div>
+<h3 style="margin-top:8px">Scrambled cube preview</h3>
+<div class="cube-net" id="cubeNet" aria-label="Cube scramble net"></div>
+<div class="preview-note">The net shows all six faces after applying the scramble. U is at the top; F is the front face.</div>
+<div class="row" style="justify-content:center;margin-top:10px"><button id="newScramble">New scramble</button><button id="copyScramble">Copy</button></div>
+<div class="time" id="clock">0.00</div>
+<div class="muted" id="timerHint">Press SPACE or tap Start to begin</div>
+<div class="row" style="justify-content:center;margin-top:16px"><button class="primary" id="startBtn">Start</button><button id="stopBtn" disabled>Stop & save</button><button id="resetBtn">Reset</button></div>
+<div class="steps">
+<div class="step"><small>Cross</small><b id="crossTime">—</b><button class="split" data-stage="Cross">Mark</button></div>
+<div class="step"><small>F2L</small><b id="f2lTime">—</b><button class="split" data-stage="F2L">Mark</button></div>
+<div class="step"><small>OLL</small><b id="ollTime">—</b><button class="split" data-stage="OLL">Mark</button></div>
+<div class="step"><small>PLL</small><b id="pllTime">—</b><button class="split" data-stage="PLL">Mark</button></div>
+</div>
+<div class="notice">Mark each CFOP stage when it is completed. Stage splits are recorded from the previous mark. Automatic stage recognition is not reliable from a single phone camera view because the cube is constantly rotated and partly hidden; this version uses one-tap stage marking.</div>
+</div>
+<div class="panel">
+<h2>Session</h2><div class="muted">Solves saved on this device</div>
+<div class="row space" style="margin-top:18px"><div><div class="stat" id="sessionCount">0</div><small class="muted">Solves</small></div><div><div class="stat" id="sessionBest">—</div><small class="muted">Best</small></div></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<h3>Latest solve</h3><div id="latest" class="muted">No solves yet.</div>
+</div>
+</div>
+</section>
+<section id="camera" class="hidden">
+<div class="grid">
+<div class="panel">
+<h2>Scan your cube</h2>
+<p class="muted">Allow camera access, choose the face, hold it inside the guide and capture. Repeat for all six faces. Camera access requires HTTPS or localhost.</p>
+<div class="cameraWrap"><video id="video" autoplay playsinline muted></video><div class="overlay"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="row" style="margin-top:12px"><button class="primary" id="cameraOn">Enable camera</button><button id="capture" disabled>Capture face</button><button id="cameraOff" disabled>Stop camera</button></div>
+<div class="row" style="margin-top:10px"><button id="calibrate" disabled>Calibrate colours from centres</button><label class="muted"><input type="checkbox" id="liveDetect" checked> Live colour preview</label><label class="muted">Camera <select id="cameraQuality"><option value="ideal">Default</option><option value="high">High resolution</option></select></label></div>
+<div class="notice" id="cameraFeedback" style="margin-top:10px">Calibration: scan all six faces once. The centre stickers become reference colours for your cube and lighting.</div>
+<div class="faceRow" style="margin-top:14px"><label for="faceSelect">Face being scanned</label><select id="faceSelect"><option value="U">U — Up</option><option value="R">R — Right</option><option value="F">F — Front</option><option value="D">D — Down</option><option value="L">L — Left</option><option value="B">B — Back</option></select><span class="muted" id="scanStatus">0 / 6 faces captured</span></div>
+<canvas id="canvas" class="hidden"></canvas>
+</div>
+<div class="panel">
+<h2>Detected face</h2><div class="muted">Tap any sticker to correct its colour.</div>
+<div class="facegrid" id="faceGrid"></div>
+<div class="row" style="justify-content:center">
+<button data-color="W">White</button><button data-color="Y">Yellow</button><button data-color="R">Red</button><button data-color="O">Orange</button><button data-color="G">Green</button><button data-color="B">Blue</button>
+</div>
+<p class="muted" style="font-size:12px">Select a sticker, then choose its correct colour. Centre stickers identify the face colour.</p>
+<button id="validate">Check scanned cube</button><div id="validation" class="notice" style="margin-top:12px">Scan all six faces to validate the cube.</div>
+</div>
+</div>
+<div class="notice"><b>Colour calibration:</b> CubeLab learns the six centre-sticker colours from your own cube, then classifies stickers using perceptual Lab colour distance, robust multi-point sampling and confidence checks. This is more adaptable than fixed RGB thresholds, but extreme glare, motion blur and mixed lighting can still cause errors. <b>CFOP tracking:</b> automatic F2L/OLL/PLL recognition needs a complete, continuously reconstructed 3D cube state. A single face in view cannot provide that information; this build provides live face tracking and full-cube scan validation, but does not pretend to have reliable automatic CFOP stage recognition yet.</div>
+</section>
+<section id="history" class="hidden">
+<div class="grid">
+<div class="panel"><h2>Statistics</h2><div class="row space"><div><div class="stat" id="allCount">0</div><small class="muted">Total solves</small></div><div><div class="stat" id="average">—</div><small class="muted">Mean</small></div><div><div class="stat" id="best">—</div><small class="muted">Best</small></div></div><h3 style="margin-top:24px">Average CFOP splits</h3><div id="stageStats" class="muted">No split data yet.</div></div>
+<div class="panel"><div class="row space"><h2>Previous solves</h2><button id="export">Export CSV</button></div><div id="historyList" class="muted">No solves saved.</div><button id="clearHistory" style="margin-top:16px">Clear history</button></div>
+</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS={W:"#f4f4ec",Y:"#f4d52f",R:"#e84a4a",O:"#ff913d",G:"#35b86b",B:"#398be8"};
+let scr="",running=false,startAt=0,raf=0,marks=[],stageIndex=0,selectedSticker=4,faces={U:null,R:null,F:null,D:null,L:null,B:null},stream=null,calibration={},centerSamples={},liveTimer=null,lastLive=[];
+let solves=JSON.parse(localStorage.getItem("cubelab-solves")||"[]");
+const save=()=>localStorage.setItem("cubelab-solves",JSON.stringify(solves));
+const fmt=n=>n==null?"—":Number(n).toFixed(2)+"s";
+const moves=["U","D","L","R","F","B"],suffix=["","'","2"];
+const faceColors={U:"W",R:"R",F:"G",D:"Y",L:"O",B:"B"};
+const faceOrder=["U","R","F","D","L","B"];
+function scramble(){let a=[],last="";for(let i=0;i<20;i++){let m;do{m=moves[Math.floor(Math.random()*6)]}while(m===last);last=m;a.push(m+suffix[Math.floor(Math.random()*3)])}return a.join(" ")}
+function makeStickers(){
+  const out=[];
+  for(const f of faceOrder)for(let i=0;i<9;i++){
+    const row=Math.floor(i/3),col=i%3;let p,n;
+    if(f==="U"){p=[col-1,1,row-1];n=[0,1,0]}
+    if(f==="D"){p=[col-1,-1,1-row];n=[0,-1,0]}
+    if(f==="F"){p=[col-1,1-row,1];n=[0,0,1]}
+    if(f==="B"){p=[1-col,1-row,-1];n=[0,0,-1]}
+    if(f==="R"){p=[1,1-row,1-col];n=[1,0,0]}
+    if(f==="L"){p=[-1,1-row,col-1];n=[-1,0,0]}
+    out.push({p,n,c:faceColors[f],f});
+  }
+  return out;
+}
+function rotateVec(v,axis){const dot=v[0]*axis[0]+v[1]*axis[1]+v[2]*axis[2];const cross=[axis[1]*v[2]-axis[2]*v[1],axis[2]*v[0]-axis[0]*v[2],axis[0]*v[1]-axis[1]*v[0]];return [axis[0]*dot-cross[0],axis[1]*dot-cross[1],axis[2]*dot-cross[2]]}
+function applyMove(stickers,move){
+  const f=move[0],axis={U:[0,1,0],D:[0,-1,0],R:[1,0,0],L:[-1,0,0],F:[0,0,1],B:[0,0,-1]}[f];
+  const turns=move.endsWith("2")?2:move.endsWith("'")?3:1;
+  for(let t=0;t<turns;t++)for(const st of stickers){if(st.p[0]*axis[0]+st.p[1]*axis[1]+st.p[2]*axis[2]===1){st.p=rotateVec(st.p,axis);st.n=rotateVec(st.n,axis)}}
+}
+function cubeStateFromScramble(sequence){
+  const stickers=makeStickers();
+  for(const move of sequence.trim().split(/\s+/).filter(Boolean))applyMove(stickers,move);
+  const result={};
+  for(const f of faceOrder){
+    result[f]=stickers.filter(st=>st.n.join(",")==({U:"0,1,0",R:"1,0,0",F:"0,0,1",D:"0,-1,0",L:"-1,0,0",B:"0,0,-1"}[f]))
+      .sort((a,b)=>{const idx=st=>{const [x,y,z]=st.p;if(f==="U")return (z+1)*3+(x+1);if(f==="D")return (1-z)*3+(x+1);if(f==="F")return (1-y)*3+(x+1);if(f==="B")return (1-y)*3+(1-x);if(f==="R")return (1-y)*3+(1-z);return (1-y)*3+(z+1)};return idx(a)-idx(b)}).map(st=>st.c);
+  }
+  return result;
+}
+function drawCubePreview(){
+  const state=cubeStateFromScramble(scr),net=$("cubeNet");net.innerHTML="";
+  const positions={U:"u",L:"l",F:"f",R:"r",B:"b",D:"d"};
+  for(const f of ["U","L","F","R","B","D"]){
+    const face=document.createElement("div");face.className="net-face "+positions[f];face.title=f+" face";
+    state[f].forEach(c=>{const cell=document.createElement("div");cell.className="net-sticker";cell.style.background=COLORS[c];face.append(cell)});
+    net.append(face);
+  }
+}
+function setScramble(){scr=scramble();$("scramble").textContent=scr;drawCubePreview()}
+function elapsed(){return (performance.now()-startAt)/1000}
+function tick(){if(!running)return;$("clock").textContent=elapsed().toFixed(2);raf=requestAnimationFrame(tick)}
+function start(){if(running)return;running=true;startAt=performance.now();marks=[];stageIndex=0;["crossTime","f2lTime","ollTime","pllTime"].forEach(x=>$(x).textContent="—");$("startBtn").disabled=true;$("stopBtn").disabled=false;$("timerHint").textContent="Running — mark stages as you finish them";tick()}
+function mark(stage){if(!running||stageIndex>=4)return;const t=elapsed();marks.push({stage,time:t,split:t-(marks.length?marks[marks.length-1].time:0)});const ids=["crossTime","f2lTime","ollTime","pllTime"];$(ids[stageIndex]).textContent=fmt(marks[stageIndex].split);stageIndex++;if(stageIndex===4)$("timerHint").textContent="All CFOP stages marked — stop to save"}
+function stop(){if(!running)return;const total=elapsed();running=false;cancelAnimationFrame(raf);$("clock").textContent=total.toFixed(2);$("startBtn").disabled=false;$("stopBtn").disabled=true;$("timerHint").textContent="Solve saved";solves.unshift({date:new Date().toISOString(),time:total,scramble:scr,stages:marks});save();renderStats();$("latest").textContent=fmt(total)+" · "+new Date().toLocaleString()}
+function reset(){running=false;cancelAnimationFrame(raf);$("clock").textContent="0.00";$("startBtn").disabled=false;$("stopBtn").disabled=true;$("timerHint").textContent="Press SPACE or tap Start to begin";marks=[];stageIndex=0;["crossTime","f2lTime","ollTime","pllTime"].forEach(x=>$(x).textContent="—")}
+$("startBtn").onclick=start;$("stopBtn").onclick=stop;$("resetBtn").onclick=reset;$("newScramble").onclick=()=>{if(!running)setScramble()};$("copyScramble").onclick=()=>navigator.clipboard?.writeText(scr);
+document.querySelectorAll(".split").forEach(b=>b.onclick=()=>mark(b.dataset.stage));
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();if(!running)start();else if(stageIndex===4)stop()}});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["timer","camera","history"].forEach(x=>$(x).classList.toggle("hidden",x!==b.dataset.tab));if(b.dataset.tab==="history")renderStats()});
+function drawFace(){let face=faces[$("faceSelect").value]||Array(9).fill(null);$("faceGrid").innerHTML="";face.forEach((c,i)=>{let d=document.createElement("button");d.className="sticker";d.style.background=COLORS[c]||"#414958";d.title="Sticker "+(i+1)+" "+(c||"unknown");d.onclick=()=>{selectedSticker=i;document.querySelectorAll(".sticker").forEach((x,j)=>x.style.outline=j===i?"3px solid white":"none")};if(i===selectedSticker)d.style.outline="3px solid white";$("faceGrid").append(d)});$("scanStatus").textContent=Object.values(faces).filter(Boolean).length+" / 6 faces captured"}
+$("faceSelect").onchange=()=>{selectedSticker=4;drawFace()};
+document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{let f=$("faceSelect").value;if(!faces[f])faces[f]=Array(9).fill(null);faces[f][selectedSticker]=b.dataset.color;drawFace()});
+$("cameraOn").onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});$("video").srcObject=stream;$("capture").disabled=false;$("cameraOff").disabled=false;$("cameraOn").disabled=true}catch(e){alert("Could not open camera. Check browser permission and use HTTPS or localhost.")}};
+$("cameraOff").onclick=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;$("capture").disabled=true;$("cameraOff").disabled=true;$("cameraOn").disabled=false};
+// Camera colour pipeline: median sampling -> sRGB linearisation -> CIE Lab -> nearest calibrated centre.
+function median(a){a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||0}
+function rgbToLab(r,g,b){
+  const lin=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+  r=lin(r);g=lin(g);b=lin(b);
+  let x=(r*.4124+g*.3576+b*.1805)/.95047,y=(r*.2126+g*.7152+b*.0722),z=(r*.0193+g*.1192+b*.9505)/1.08883;
+  const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  const X=f(x),Y=f(y),Z=f(z);return [116*Y-16,500*(X-Y),200*(Y-Z)];
+}
+function sampleSticker(ctx,cw,ch,cx,cy){
+  const vals=[[],[],[]];
+  // Several small samples around the sticker centre avoid borders, logos and isolated glare.
+  for(const [dx,dy] of [[0,0],[-.035,0],[.035,0],[0,-.035],[0,.035]]){
+    const x=Math.max(0,Math.min(cw-1,Math.round(cx+dx*cw))),y=Math.max(0,Math.min(ch-1,Math.round(cy+dy*ch)));
+    const w=Math.max(3,Math.round(cw*.018)),h=Math.max(3,Math.round(ch*.018));
+    const im=ctx.getImageData(Math.max(0,x-w),Math.max(0,y-h),Math.min(cw-Math.max(0,x-w),2*w),Math.min(ch-Math.max(0,y-h),2*h)).data;
+    for(let k=0;k<im.length;k+=4){if(im[k+3]<180)continue;const mx=Math.max(im[k],im[k+1],im[k+2]),mn=Math.min(im[k],im[k+1],im[k+2]);if(mx>248&&mx-mn<12)continue;vals[0].push(im[k]);vals[1].push(im[k+1]);vals[2].push(im[k+2]);}
+  }
+  const rgb=vals.map(median);return {rgb,lab:rgbToLab(...rgb)};
+}
+function classifyLab(lab){
+  const refs=Object.entries(calibration);if(refs.length<6)return {color:basicLabFallback(lab),confidence:0};
+  const ranked=refs.map(([c,v])=>({c,d:Math.sqrt(lab.reduce((a,x,i)=>a+(x-v.lab[i])**2,0))})).sort((a,b)=>a.d-b.d);
+  const gap=ranked[1].d-ranked[0].d,confidence=Math.max(0,Math.min(1,gap/22));return {color:ranked[0].c,confidence,distance:ranked[0].d};
+}
+function basicLabFallback(lab){let [L,a,b]=lab;if(L>88&&Math.abs(a)<13&&Math.abs(b)<18)return 'W';if(b>35&&L>55)return 'Y';if(a>35&&b>15)return 'R';if(a>25&&b<15)return 'O';if(a<-20&&b>0)return 'G';if(b<-20)return 'B';return 'W'}
+function faceSample(){const v=$('video'),c=$('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});if(!v.videoWidth)return null;c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0);const out=[];for(let y=0;y<3;y++)for(let x=0;x<3;x++){const sm=sampleSticker(ctx,c.width,c.height,c.width*(.20+x*.30),c.height*(.20+y*.30));out.push({...classifyLab(sm.lab),rgb:sm.rgb,lab:sm.lab})}return out}
+function updateCameraFeedback(samples){if(!samples)return;const low=samples.filter(x=>x.confidence<.18).length;$('cameraFeedback').textContent=Object.keys(calibration).length<6?`Calibration: ${Object.keys(calibration).length}/6 centre references learned. Scan each face with its centre sticker visible, then tap “Calibrate colours from centres”.`:`Live detection: ${low?low+' uncertain sticker(s) — improve lighting or correct manually.':'all nine sticker readings have a clear nearest colour match.'} Detected face: ${samples.map(x=>x.color).join(' ')}`}
+function startLive(){if(liveTimer)clearInterval(liveTimer);liveTimer=setInterval(()=>{if(!$('liveDetect').checked||!stream)return;const a=faceSample();if(!a)return;lastLive=a;updateCameraFeedback(a);const f=$('faceSelect').value;faces[f]=a.map(x=>x.color);centerSamples[f]=a[4].lab;drawFace()},180)}
+$('cameraOn').onclick=async()=>{try{const ideal=$('cameraQuality').value==='high'?{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}:{width:{ideal:1280},height:{ideal:720}};stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},...ideal},audio:false});$('video').srcObject=stream;$('capture').disabled=false;$('cameraOff').disabled=false;$('cameraOn').disabled=true;$('calibrate').disabled=false;startLive();const track=stream.getVideoTracks()[0],caps=track.getCapabilities?.();if(caps?.focusMode?.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});if(caps?.whiteBalanceMode?.includes('continuous'))track.applyConstraints({advanced:[{whiteBalanceMode:'continuous'}]}).catch(()=>{});$('cameraFeedback').textContent='Camera active. Scan all six faces, keeping each sticker centred in a guide square.'}catch(e){alert('Could not open camera. Check browser permission and use HTTPS or localhost.')}};
+$('cameraOff').onclick=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(liveTimer)clearInterval(liveTimer);liveTimer=null;$('video').srcObject=null;$('capture').disabled=true;$('cameraOff').disabled=true;$('cameraOn').disabled=false;$('calibrate').disabled=true};
+$('capture').onclick=()=>{const a=faceSample();if(!a)return;faces[$('faceSelect').value]=a.map(x=>x.color);centerSamples[$('faceSelect').value]=a[4].lab;selectedSticker=4;drawFace();$('cameraFeedback').textContent='Captured '+$('faceSelect').value+'. '+a.filter(x=>x.confidence<.18).length+' readings are uncertain.'};
+$('calibrate').onclick=()=>{const missing=faceOrder.filter(f=>!faces[f]);if(missing.length){$('cameraFeedback').textContent='Scan all six faces first. Still missing: '+missing.join(', ');return}calibration={};for(const f of faceOrder){if(centerSamples[f])calibration[faceColors[f]]={lab:centerSamples[f]}}$('faceSelect').dispatchEvent(new Event('change'));$('cameraFeedback').textContent='Calibration saved for this session using all six centre stickers. Keep lighting reasonably even; recalibrate if lighting changes substantially.';};
+$('liveDetect').onchange=()=>{if($('liveDetect').checked&&stream)startLive()};
+$('validate').onclick=()=>{let all=Object.values(faces);if(all.some(x=>!x)){$('validation').textContent='Incomplete: scan all six faces.';return}let counts={W:0,Y:0,R:0,O:0,G:0,B:0};all.flat().forEach(c=>counts[c]++);let bad=Object.entries(counts).filter(([c,n])=>n!==9);$('validation').textContent=bad.length?'Colour counts are not valid (each colour must appear 9 times): '+bad.map(([c,n])=>c+'='+n).join(', '):'Colour counts look valid (9 of each colour). This does not yet prove the cube state is physically legal or identify its CFOP stage.'};
+function renderStats(){let count=solves.length,avg=count?solves.reduce((a,s)=>a+s.time,0)/count:null,best=count?Math.min(...solves.map(s=>s.time)):null;$("sessionCount").textContent=count;$("sessionBest").textContent=fmt(best);$("allCount").textContent=count;$("average").textContent=fmt(avg);$("best").textContent=fmt(best);$("latest").textContent=count?fmt(solves[0].time)+" · "+new Date(solves[0].date).toLocaleString():"No solves yet.";
+let names=["Cross","F2L","OLL","PLL"],vals=names.map((n,i)=>solves.map(s=>s.stages?.[i]?.split).filter(x=>Number.isFinite(x)));$("stageStats").innerHTML=names.map((n,i)=>n+": "+(vals[i].length?fmt(vals[i].reduce((a,b)=>a+b,0)/vals[i].length)+" average":"—")).join("<br>");
+$("historyList").innerHTML=count?solves.slice(0,50).map((s,i)=>`<div class="solve"><div><b>${fmt(s.time)}</b><div class="muted" style="font-size:12px">${new Date(s.date).toLocaleString()}</div><div class="muted" style="font-size:11px">${s.scramble}</div></div><button data-delete="${i}">Delete</button></div>`).join(""):"No solves saved.";document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{solves.splice(+b.dataset.delete,1);save();renderStats()})}
+$("clearHistory").onclick=()=>{if(confirm("Delete all saved solves from this device?")){solves=[];save();renderStats()}};
+$("export").onclick=()=>{let rows=[["date","time","scramble","cross","f2l","oll","pll"],...solves.map(s=>[s.date,s.time,s.scramble,...[0,1,2,3].map(i=>s.stages?.[i]?.split??"")])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(",")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="cubelab-solves.csv";a.click();URL.revokeObjectURL(a.href)};
+setScramble();drawFace();renderStats();
+</script>
+</body></html>
